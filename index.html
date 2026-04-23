@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍽️ WebGIS – Restaurantes PUC MG Praça da Liberdade</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<!-- Leaflet MarkerCluster CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="logo">
+    <span class="logo-icon">🍽️</span>
+    <div class="logo-text">
+      <h1>WebGIS – Restaurantes PUC MG</h1>
+      <p>Praça da Liberdade · Savassi · Funcionários · Lourdes</p>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat-box"><div class="val" id="hdr-total">28</div><div class="lbl">Total</div></div>
+    <div class="stat-box" style="border-color:rgba(16,185,129,0.3);"><div class="val" style="color:#10b981;" id="hdr-kilo">0</div><div class="lbl">A Kilo</div></div>
+    <div class="stat-box" style="border-color:rgba(245,158,11,0.3);"><div class="val" style="color:#f59e0b;" id="hdr-carte">0</div><div class="lbl">À la Carte</div></div>
+    <div class="stat-box" style="border-color:rgba(139,92,246,0.3);"><div class="val" style="color:#a78bfa;" id="hdr-both">0</div><div class="lbl">Ambos</div></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div id="filter-panel">
+      <h3><i class="fas fa-sliders-h"></i> Filtros</h3>
+
+      <div class="search-wrap">
+        <i class="fas fa-search"></i>
+        <input type="text" id="search-input" placeholder="Buscar restaurante...">
+      </div>
+
+      <div class="filter-row">
+        <button class="filt-btn active" data-type="all">🍽️ Todos</button>
+        <button class="filt-btn kilo" data-type="kilo">⚖️ A Kilo</button>
+        <button class="filt-btn carte" data-type="carte">📋 À la Carte</button>
+        <button class="filt-btn both" data-type="both">✨ Ambos</button>
+      </div>
+
+      <div class="rating-row">
+        <label>⭐ Avaliação mín.</label>
+        <select id="rating-filter">
+          <option value="0">Todas</option>
+          <option value="4.0">≥ 4.0</option>
+          <option value="4.3">≥ 4.3</option>
+          <option value="4.5">≥ 4.5</option>
+          <option value="4.7">≥ 4.7</option>
+        </select>
+      </div>
+
+      <div class="dist-row">
+        <label>📍 Distância</label>
+        <select id="dist-filter">
+          <option value="9999">Qualquer</option>
+          <option value="500">≤ 500 m</option>
+          <option value="800">≤ 800 m</option>
+          <option value="1200">≤ 1,2 km</option>
+          <option value="2000">≤ 2 km</option>
+        </select>
+      </div>
+
+      <div id="result-count">Exibindo <span id="count-num">28</span> de 28 restaurantes</div>
+    </div>
+
+    <div id="rest-list"></div>
+  </div>
+
+  <!-- SIDEBAR TOGGLE -->
+  <div id="sidebar-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-chevron-left" id="toggle-icon"></i>
+  </div>
+
+  <!-- MAP -->
+  <div id="map">
+    <div id="loading">
+      <div class="spinner"></div>
+      <p>Carregando mapa...</p>
+    </div>
+
+    <!-- Layer selector -->
+    <div id="layer-selector">
+      <button class="layer-btn active" onclick="setLayer('osm')">🗺️ Ruas</button>
+      <button class="layer-btn" onclick="setLayer('satellite')">🛰️ Satélite</button>
+      <button class="layer-btn" onclick="setLayer('topo')">🏔️ Terreno</button>
+      <button class="layer-btn" onclick="setLayer('dark')">🌙 Dark</button>
+    </div>
+
+    <!-- Map action buttons -->
+    <div id="map-controls">
+      <button class="map-btn" onclick="centerMap()" title="Ver todos os restaurantes">
+        <i class="fas fa-compress-arrows-alt"></i> Ver Tudo
+      </button>
+      <button class="map-btn" id="geo-btn" onclick="getGeolocation()" title="Minha localização">
+        <i class="fas fa-crosshairs"></i> Localizar-me
+      </button>
+    </div>
+
+    <!-- Geolocation info -->
+    <div id="geo-info"></div>
+
+    <!-- Legend -->
+    <div id="legend">
+      <h4>Legenda</h4>
+      <div class="leg-item"><div class="leg-dot" style="background:#10b981;"></div> A Kilo / Self-Service</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#f59e0b;"></div> À la Carte</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#8b5cf6;"></div> Ambos</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#6366f1; border: 2px solid #fff;"></div> PUC MG</div>
+    </div>
+
+    <!-- Info panel -->
+    <div id="info-panel">
+      <span id="info-close" onclick="closeInfo()"><i class="fas fa-times"></i></span>
+      <div id="info-name"></div>
+      <div id="info-addr"></div>
+      <div class="info-row"><i class="fas fa-utensils fa"></i><span id="info-type"></span></div>
+      <div class="info-row"><i class="fas fa-star fa" style="color:#f59e0b;"></i><span id="info-rating"></span></div>
+      <div class="info-row"><i class="fas fa-comments fa"></i><span id="info-reviews"></span></div>
+      <div class="info-row"><i class="fas fa-dollar-sign fa"></i><span id="info-price"></span></div>
+      <div class="info-row"><i class="fas fa-route fa"></i><span id="info-dist"></span></div>
+      <a id="info-link" href="#" target="_blank"><i class="fas fa-external-link-alt"></i> Ver no Google Maps</a>
+    </div>
+  </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<script src="script.js"></script>
+</body>
+</html>
